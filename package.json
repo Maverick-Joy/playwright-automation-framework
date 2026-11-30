@@ -6,14 +6,15 @@
   "scripts": {
     "test": "npx playwright test --headed ./e2e/tests/loginTests/loginLogoutTests.spec.ts",
     "test:headless": "npx playwright test",
-    "lint": "npx eslint .",
-    "lint:fix": "npx eslint . --fix",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "format": "npx prettier . --check",
     "format:fix": "npx prettier . --write"
   },
   "keywords": [],
   "type": "commonjs",
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^26.6.11",
     "@typescript-eslint/eslint-plugin": "^8.74.0",

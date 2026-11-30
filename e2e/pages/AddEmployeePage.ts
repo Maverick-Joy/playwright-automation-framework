@@ -15,11 +15,11 @@ export class AddEmployeePage {
     // const empId = faker.number.int({ min: 1, max: 10000 }).toString();
     const empId = "619";
     const employee = empFirstName + empMidName + empLastName;
+
     await test.step("Adding a new employee", async () => {
       await this.page.getByRole("link", { name: "PIM" }).click();
       await this.page.getByRole("button", { name: " Add" }).click();
-      await this.page
-        .getByRole("textbox", { name: "First Name" })
+      await this.page.getByRole("textbox", { name: "First Name" })
         .fill(empFirstName);
       await this.page
         .getByRole("textbox", { name: "Middle Name" })
@@ -40,6 +40,7 @@ export class AddEmployeePage {
       // await this.page.getByRole('button', {name: 'Cancel'}).click();
       // await expect(this.page.getByText(/Successfully Saved/i)).toBeVisible();
     });
+
     await test.step("Verifying if newly added employee shows up in employee list", async () => {
       await this.page.getByRole("link", { name: "PIM" }).click();
       await this.page
@@ -52,8 +53,10 @@ export class AddEmployeePage {
       // await expect(this.page.getByText(new RegExp(empFirstName, 'i'))).toBeVisible();
       // await expect(this.page.getByText(new RegExp(empMidName, 'i'))).toBeVisible();
       // await expect(this.page.getByText(new RegExp(empLastName, 'i'))).toBeVisible();
+
       await expect(this.page.getByText(new RegExp(empId, "i"))).toBeVisible();
     });
+
     console.log(
       "Employee: " +
         employee +
