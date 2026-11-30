@@ -9,7 +9,8 @@ export class AddEmployeePage {
   }
 
   async addNewEmployee() {
-    const empFirstName = faker.person.firstName();
+    const a = 'abc'
+        const empFirstName = faker.person.firstName();
     const empMidName = faker.person.middleName();
     const empLastName = faker.person.lastName();
     // const empId = faker.number.int({ min: 1, max: 10000 }).toString();
