@@ -56,6 +56,12 @@ export class AddEmployeePage {
     //   await expect(this.page.getByText(new RegExp(empId, "i"))).toBeVisible();
     // });
 
-    console.log("Employee: " + employee + " with id: " + empId + " added successfully and exists in employee list");
+    console.log(
+      "Employee: " +
+        employee +
+        " with id: " +
+        empId +
+        " added successfully and exists in employee list",
+    );
   }
 }
