@@ -31,9 +31,9 @@ on:
         type: choice
         default: "24"
         options:
-          - "20"
           - "22"
           - "24"
+          - "26"
 
 jobs:
   ui-tests:
@@ -43,14 +43,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nodejs: ["24", "26"] #Change this to your project's required NodeJS version (e.g., '20', '22', '24')
-        include:
-          - browser: chromium
-            project: chromium
-          - browser: msedge
-            project: Microsoft Edge
-          - browser: chrome
-            project: Google Chrome
+        nodejs: ["24", "26"]
+        browser: ["chromium", "msedge", "chrome"]
 
     steps:
       - name: ⬇️ Checkout Repository
@@ -71,18 +65,33 @@ jobs:
       - name: Install Playwright Browsers - ${{ matrix.browser }}
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Run Playwright UI tests on ${{ matrix.project }}
+      - name: Select Playwright project
+        shell: bash
+        run: |
+          case "${{ matrix.browser }}" in
+            chromium)
+              echo "PLAYWRIGHT_PROJECT=chromium" >> "$GITHUB_ENV"
+              ;;
+            msedge)
+              echo "PLAYWRIGHT_PROJECT=Microsoft Edge" >> "$GITHUB_ENV"
+              ;;
+            chrome)
+              echo "PLAYWRIGHT_PROJECT=Google Chrome" >> "$GITHUB_ENV"
+              ;;
+          esac
+
+      - name: Run Playwright UI tests on ${{ matrix.browser }}
         shell: bash
         run: |
           set +e
-          npx playwright test --project "${{ matrix.project }}"
+          npx playwright test --project "$PLAYWRIGHT_PROJECT"
           status=$?
           set -e
           if [ "$status" -eq 0 ]; then
             exit 0
           fi
           if [ "$status" -eq 1 ] && [ -z "$(find e2e/tests/ui -type f \( -name '*.spec.ts' -o -name '*.test.ts' \) -print -quit)" ]; then
-            echo "No UI tests found; skipping ${{ matrix.project }}."
+            echo 'No UI tests found; skipping "$PLAYWRIGHT_PROJECT" project...!!!'
             exit 0
           fi
           exit "$status"
@@ -125,7 +134,7 @@ jobs:
             exit 0
           fi
           if [ "$status" -eq 1 ] && [ -z "$(find e2e/tests/api -type f \( -name '*.spec.ts' -o -name '*.test.ts' \) -print -quit)" ]; then
-            echo "No API tests found; skipping."
+            echo 'No API tests found; skipping "api" project...!!!'
             exit 0
           fi
           exit "$status"
@@ -133,6 +142,6 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-api-report-nodejs-${{ github.event.inputs.nodejs-version }}
+          name: playwright-api-report-on-nodejs-${{ github.event.inputs.nodejs-version }}
           path: playwright-report/
           retention-days: 30
