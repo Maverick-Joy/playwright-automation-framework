@@ -1,0 +1,187 @@
+name: Playwright Tests individually (UI/API/UI+API)
+
+on:
+  workflow_dispatch:
+    inputs:
+      test-suite:
+        description: "Select tests to execute"
+        required: true
+        type: choice
+        default: "both"
+        options:
+          - "api"
+          - "ui"
+          - "both"
+
+      runner-label:
+        description: "Select runner label"
+        required: true
+        type: choice
+        default: "ubuntu-26.04"
+        options:
+          - "ubuntu-26.04"
+          - "ubuntu-latest"
+
+      workflow-run-name:
+        description: "Name of the workflow run (optional)"
+        required: false
+        default: "typescript build with some ui and api tests"
+
+      nodejs-version:
+        description: "Select the Node.js version for API tests"
+        required: true
+        type: choice
+        default: "26"
+        options:
+          - "22"
+          - "24"
+          - "26"
+
+      ui-nodejs-version:
+        description: "Select the Node.js version for UI tests"
+        required: true
+        type: choice
+        default: "all"
+        options:
+          - "all"
+          - "22"
+          - "24"
+          - "26"
+
+      browser-name:
+        description: "Select browser where UI test runs"
+        required: true
+        type: choice
+        default: "all"
+        options:
+          - "all"
+          - "chromium"
+          - "firefox"
+          - "webkit"
+          - "msedge"
+          - "chrome"
+
+jobs:
+  ui-tests:
+    if: ${{ inputs.test-suite == 'ui' || inputs.test-suite == 'both' }}
+    timeout-minutes: 15
+    runs-on: ${{ github.event.inputs.runner-label || 'ubuntu-26.04' }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        nodejs: ${{ github.event.inputs.ui-nodejs-version == 'all' && fromJSON('["22","24","26"]') || fromJSON(format('["{0}"]', github.event.inputs.ui-nodejs-version)) }}
+        browser: ${{ github.event.inputs.browser-name == 'all' && fromJSON('["chromium","firefox","webkit","msedge","chrome"]') || fromJSON(format('["{0}"]', github.event.inputs.browser-name)) }}
+
+    steps:
+      - name: ⬇️ Checkout Repository
+        uses: actions/checkout@v7.0.1
+
+      - name: ☕ Set up NodeJS ${{ matrix.nodejs }}
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ matrix.nodejs }}
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Browsers - ${{ matrix.browser }}
+        run: npm exec --no -- playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Select Playwright project
+        shell: bash
+        run: |
+          case "${{ matrix.browser }}" in
+            chromium)
+              echo "PLAYWRIGHT_PROJECT=chromium" >> "$GITHUB_ENV"
+              ;;
+            firefox)
+              echo "PLAYWRIGHT_PROJECT=firefox" >> "$GITHUB_ENV"
+              ;;
+            webkit)
+              echo "PLAYWRIGHT_PROJECT=webkit" >> "$GITHUB_ENV"
+              ;;
+            msedge)
+              echo "PLAYWRIGHT_PROJECT=Microsoft Edge" >> "$GITHUB_ENV"
+              ;;
+            chrome)
+              echo "PLAYWRIGHT_PROJECT=Google Chrome" >> "$GITHUB_ENV"
+              ;;
+            *)
+              echo "Unsupported browser: ${{ matrix.browser }}"
+              exit 1
+              ;;
+          esac
+
+      - name: Run Playwright UI tests on ${{ matrix.browser }} with NodeJS ${{ github.event.inputs.nodejs-version }}
+        shell: bash
+        run: |
+          set +e
+          npm exec --no -- playwright test --project "$PLAYWRIGHT_PROJECT"
+          status=$?
+
+          set -e
+
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+
+          if [ "$status" -eq 1 ] && [ -z "$(find e2e/tests/ui -type f \( -name '*.spec.ts' -o -name '*.test.ts' \) -print -quit)" ]; then
+            echo "No UI tests found; skipping \"$PLAYWRIGHT_PROJECT\" project."
+            exit 0
+          fi
+
+          exit "$status"
+
+      - name: Upload UI report
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-ui-report-${{ matrix.browser }}-nodejs-${{ matrix.nodejs }}
+          path: playwright-report/
+          retention-days: 30
+
+  api-tests:
+    if: ${{ inputs.test-suite == 'api' || inputs.test-suite == 'both' }}
+    timeout-minutes: 5
+    runs-on: ${{ github.event.inputs.runner-label || 'ubuntu-26.04' }}
+
+    steps:
+      - name: ⬇️ Checkout Repository
+        uses: actions/checkout@v7.0.1
+
+      - name: ☕ Set up NodeJS ${{ github.event.inputs.nodejs-version }}
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ github.event.inputs.nodejs-version }}
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: Run Playwright API tests on NodeJS ${{ github.event.inputs.nodejs-version }}
+        shell: bash
+        run: |
+          set +e
+          npm exec --no -- playwright test --project "api"
+          status=$?
+
+          set -e
+
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+
+          if [ "$status" -eq 1 ] && [ -z "$(find e2e/tests/api -type f \( -name '*.spec.ts' -o -name '*.test.ts' \) -print -quit)" ]; then
+            echo 'No API tests found; skipping "api" project.'
+            exit 0
+          fi
+
+          exit "$status"
+
+      - name: Upload API report
+        uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-api-report-nodejs-${{ github.event.inputs.nodejs-version }}
+          path: playwright-report/
+          retention-days: 30

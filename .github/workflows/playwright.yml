@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       runner-label:
-        description: "Select the runner label (e.g., ubuntu-latest, ubuntu-26.04)"
+        description: "Select runner label"
         required: true
         type: choice
         default: "ubuntu-26.04"
@@ -26,7 +26,7 @@ on:
         required: false
         default: "typescript build with tests"
       nodejs-version:
-        description: Select the nodejs version for API Tests
+        description: "Select the Node.js version for API tests"
         required: true
         type: choice
         default: "26"
@@ -35,7 +35,7 @@ on:
           - "24"
           - "26"
       ui-nodejs-version:
-        description: Select the nodejs version for UI Tests
+        description: "Select the Node.js version for UI tests"
         required: true
         type: choice
         default: "all"
@@ -45,7 +45,7 @@ on:
           - "24"
           - "26"
       browser-name:
-        description: Please select the browser where you want to run the tests
+        description: "Select browser where UI test runs"
         required: true
         type: choice
         default: "all"
