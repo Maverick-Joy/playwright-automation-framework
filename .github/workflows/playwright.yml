@@ -47,6 +47,9 @@ jobs:
         with:
           node-version: ${{ matrix.nodejs }}
 
+      - name: Rum 'npm install'
+        run: npm install
+
       - name: 📦 Install dependencies
         run: npm ci
 
@@ -80,8 +83,8 @@ jobs:
       - name: 📦 Install dependencies
         run: npm ci
 
-      - name: Install Playwright Browsers
-        run: npx playwright install
+      - name: Rum 'npm install'
+        run: npm install
 
       - name: Run Playwright API tests
         run: npx playwright test --project "api"
