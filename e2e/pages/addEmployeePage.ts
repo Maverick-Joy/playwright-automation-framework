@@ -1,16 +1,27 @@
-import { expect, Page, test } from "@playwright/test";
+import { expect, Locator, Page, test } from "@playwright/test";
 import { faker } from "@faker-js/faker";
 
 export class AddEmployeePage {
   constructor(private readonly page: Page) {}
+
+  private get textbox_username(): Locator {
+    return this.page.getByRole("textbox", { name: "Username" });
+  }
+
+  private get textbox_password(): Locator {
+    return this.page.getByRole("textbox", { name: "Password" });
+  }
+
+  private get button_login(): Locator {
+    return this.page.getByRole("button", { name: "Login" });
+  }
 
   async verifyIfEmployeeExistInList(empId: string) {
     await this.page.getByRole("textbox").nth(4).fill(empId);
   }
 
   async addNewEmployee() {
-    const a = 'abc'
-        const empFirstName = faker.person.firstName();
+    const empFirstName = faker.person.firstName();
     const empMidName = faker.person.middleName();
     const empLastName = faker.person.lastName();
     // const empId = faker.number.int({ min: 1, max: 10000 }).toString();
@@ -20,7 +31,8 @@ export class AddEmployeePage {
     await test.step("Adding a new employee", async () => {
       await this.page.getByRole("link", { name: "PIM" }).click();
       await this.page.getByRole("button", { name: " Add" }).click();
-      await this.page.getByRole("textbox", { name: "First Name" })
+      await this.page
+        .getByRole("textbox", { name: "First Name" })
         .fill(empFirstName);
       await this.page
         .getByRole("textbox", { name: "Middle Name" })

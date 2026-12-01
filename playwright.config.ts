@@ -44,7 +44,7 @@ export default defineConfig({
   workers: process.env.CI ? 5 : 3,
 
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: [["html", { open: "always" }]],
+  // reporter: [["html", { open: "always" }]],
   // reporter: [['html', { open: 'never' }]],
   // reporter: 'html',
   // reporter: 'line',
@@ -55,6 +55,7 @@ export default defineConfig({
   //   ['list'],
   //   ['json', {  outputFile: 'test-results.json' }]
   // ],
+  reporter: [["html", { open: process.env.CI ? "never" : "always" }]],
 
   // Concise 'dot' for CI, default 'list' when running locally
   // reporter: process.env.CI ? 'dot' : 'list',
@@ -78,6 +79,12 @@ export default defineConfig({
     {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
+      testDir: "./e2e/tests/ui",
+    },
+
+    {
+      name: "api",
+      testDir: "./e2e/tests/api",
     },
 
     // {
@@ -101,14 +108,16 @@ export default defineConfig({
     // },
 
     /* Test against branded browsers. */
-    // {
-    //   name: 'Microsoft Edge',
-    //   use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    // },
-    // {
-    //   name: 'Google Chrome',
-    //   use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    // },
+    {
+      name: "Microsoft Edge",
+      use: { ...devices["Desktop Edge"], channel: "msedge" },
+      testDir: "./e2e/tests/ui",
+    },
+    {
+      name: "Google Chrome",
+      use: { ...devices["Desktop Chrome"], channel: "chrome" },
+      testDir: "./e2e/tests/ui",
+    },
   ],
 
   /* Run your local dev server before starting the tests */

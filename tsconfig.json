@@ -1,3 +1,10 @@
 {
-  "typeRoots": ["./node_modules/@types", "./e2e/types/global.d.ts"]
+  "typeRoots": ["./node_modules/@types", "./e2e/types/global.d.ts"],
+
+  "compilerOptions": {
+    "paths": {
+      "@e2e/*": ["e2e/*"],
+      "@pages/*": ["e2e/pages/*"]
+    }
+  }
 }

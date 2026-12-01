@@ -1,27 +1,93 @@
 name: Playwright Tests
+
 on:
-  push:
-    branches: [main, master]
-  pull_request:
-    branches: [main, master]
+  # Triggers the workflow on push or pull request events to the main branch
+  #  push:
+  #    branches: [ "main" ]
+  #  pull_request:
+  #    branches: [ "main" ]
+
+  # ❌ Removed 'push' and 'pull_request' triggers
+  # ✅ Keep only this trigger for manual execution
+
+  # Allows you to manually run the workflow from the Actions tab on GitHub
+  workflow_dispatch:
+    inputs:
+      runner-label:
+        description: "Select the runner label (e.g., ubuntu-latest, ubuntu-26.04)"
+        required: true
+        type: choice
+        default: "ubuntu-26.04"
+        options:
+          - "ubuntu-26.04"
+          - "ubuntu-latest"
+      workflow-run-name:
+        description: "Name of the workflow run (optional)"
+        required: false
+        default: "typescript build with tests"
+
 jobs:
-  test:
-    timeout-minutes: 60
-    runs-on: ubuntu-latest
+  ui-tests:
+    timeout-minutes: 15
+    runs-on: ${{ github.event.inputs.runner-label || 'ubuntu-26.04' }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        nodejs: ["20", "22", "24"] #Change this to your project's required NodeJS version (e.g., '20', '22', '24')
+        browser: ["chromium", "msedge", "chrome"]
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: ⬇️ Checkout Repository
+        # Action to check out your repository code
+        uses: actions/checkout@v7.0.1
+
+      - name: ☕ Set up NodeJS ${{ matrix.nodejs }}
+        uses: actions/setup-node@v7.1.0
         with:
-          node-version: lts/*
-      - name: Install dependencies
+          node-version: ${{ matrix.nodejs }}
+
+      - name: 📦 Install dependencies
         run: npm ci
-      - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
-      - name: Run Playwright tests
-        run: npx playwright test
-      - uses: actions/upload-artifact@v4
+
+      - name: Install Playwright Browsers - ${{ matrix.browser }}
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Run Playwright UI tests on ${{ matrix.browser }}
+        run: npx playwright test --project "${{ matrix.browser }}"
+
+      - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-report
+          name: playwright-ui-report-${{ matrix.browser }}-nodejs-${{ matrix.nodejs }
+          path: playwright-report/
+          retention-days: 30
+  api-tests:
+    timeout-minutes: 5
+    runs-on: ${{ github.event.inputs.runner-label || 'ubuntu-26.04' }}
+
+    steps:
+      - name: ⬇️ Checkout Repository
+        # Action to check out your repository code
+        uses: actions/checkout@v7.0.1
+
+      - name: ☕ Set up NodeJS ${{ matrix.nodejs }}
+        uses: actions/setup-node@v7.1.0
+        with:
+          node-version: ${{ matrix.nodejs }}
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Browsers
+        run: npx playwright install
+
+      - name: Run Playwright API tests
+        run: npx playwright test --project "api"
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-api-report
           path: playwright-report/
           retention-days: 30
