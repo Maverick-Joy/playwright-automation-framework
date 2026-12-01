@@ -44,7 +44,7 @@ jobs:
       fail-fast: false
       matrix:
         nodejs: ["24", "26"]
-        browser: ["chromium", "msedge", "chrome"]
+        browser: ["chromium", "firefox", "webkit", "msedge", "chrome"]
 
     steps:
       - name: ⬇️ Checkout Repository
@@ -71,6 +71,12 @@ jobs:
           case "${{ matrix.browser }}" in
             chromium)
               echo "PLAYWRIGHT_PROJECT=chromium" >> "$GITHUB_ENV"
+              ;;
+            firefox)
+              echo "PLAYWRIGHT_PROJECT=firefox" >> "$GITHUB_ENV"
+              ;;
+            webkit)
+              echo "PLAYWRIGHT_PROJECT=webkit" >> "$GITHUB_ENV"
               ;;
             msedge)
               echo "PLAYWRIGHT_PROJECT=Microsoft Edge" >> "$GITHUB_ENV"
