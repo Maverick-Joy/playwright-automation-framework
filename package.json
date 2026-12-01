@@ -4,8 +4,8 @@
   "description": "This is a sample Playwright framework",
   "main": "index.js",
   "scripts": {
-    "ui-test": "npx playwright test --headed ./e2e/tests/ui/loginTests/loginLogoutTests.spec.ts",
-    "ui-test:headless": "npx playwright test ./e2e/tests/ui/loginTests/loginLogoutTests.spec.ts",
+    "ui-test": "npx playwright test --headed ./e2e/tests/ui",
+    "ui-test:headless": "npx playwright test ./e2e/tests/ui",
     "api-test": "npx playwright test ./e2e/tests/api/",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

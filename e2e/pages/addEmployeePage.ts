@@ -1,5 +1,5 @@
-import { expect, Locator, Page, test } from "@playwright/test";
-import { faker } from "@faker-js/faker";
+import { Locator, Page, test } from "@playwright/test";
+import { EmployeeDetails } from "@e2e/testdata/appIntefaces";
 
 export class AddEmployeePage {
   constructor(private readonly page: Page) {}
@@ -8,7 +8,7 @@ export class AddEmployeePage {
     return this.page.getByRole("textbox", { name: "First Name" });
   }
 
-  private get textbox_empMidName(): Locator {
+  private get textbox_empMiddleName(): Locator {
     return this.page.getByRole("textbox", { name: "Middle Name" });
   }
 
@@ -16,52 +16,36 @@ export class AddEmployeePage {
     return this.page.getByRole("textbox", { name: "Last Name" });
   }
 
-  async verifyIfEmployeeExistInList(empId: string) {
-    await this.page.getByRole("textbox").nth(4).fill(empId);
+  private readonly textbox_empLastName1 = () =>
+    this.page.getByRole("textbox", { name: "Last Name" });
+
+  private get empId(): Locator {
+    return this.page.getByRole("textbox").nth(4);
+    // return this.page.locator("form").getByRole("textbox").nth(4);
   }
 
-  async addNewEmployee() {
-    const empFirstName = faker.person.firstName();
-    const empMidName = faker.person.middleName();
-    const empLastName = faker.person.lastName();
-    const empId = faker.number.int({ min: 1, max: 10000 }).toString();
-    const employee = empFirstName + empMidName + empLastName;
+  /**
+   *   Both approaches work, but getters are cleaner and easier to type as locators.
+   *   Consider using getters for stable element locations and methods only for operations
+   *   Then call it without () (line number - 46
+   */
+  private readonly empId1 = () => this.page.getByRole("textbox").nth(4);
 
+  private get button_save() {
+    return this.page.getByRole("button", { name: "Save" });
+  }
+
+  public get successMessage() {
+    return this.page.getByText(/Successfully Saved/i);
+  }
+
+  async addNewEmployee(employeeDetails: EmployeeDetails) {
     await test.step("Adding a new employee", async () => {
-      await this.page.getByRole("link", { name: "PIM" }).click();
-      await this.page.getByRole("button", { name: " Add" }).click();
-      await this.textbox_empFirstName.fill(empFirstName);
-      await this.textbox_empMidName.fill(empMidName);
-      await this.textbox_empLastName.fill(empLastName);
-      await this.page.getByRole("textbox").nth(4).fill(empId);
-      await this.page.keyboard.press("Tab");
-      // await this.page.waitForTimeout(1_000);
-      // await expect(this.page.getByText("Employee Id already exists")).toBeVisible();
-      // await expect(this.page.getByText('Employee Id already exists')).toBeHidden();
-      await this.page.getByRole("button", { name: "Save" }).click();
-      // await expect(this.page.getByText("Employee Id already exists"),).toBeVisible();
-      // await this.page.getByRole('button', {name: 'Cancel'}).click();
-      await expect(this.page.getByText(/Successfully Saved/i)).toBeVisible();
+      await this.textbox_empFirstName.fill(employeeDetails.firstName);
+      await this.textbox_empMiddleName.fill(employeeDetails.middleName);
+      await this.textbox_empLastName1().fill(employeeDetails.lastName);
+      await this.empId.fill(employeeDetails.empId);
+      await this.button_save.click();
     });
-    //
-    // await test.step("Verifying if newly added employee shows up in employee list", async () => {
-    //   await this.page.getByRole("link", { name: "PIM" }).click();
-    //   await this.page.getByRole("textbox", { name: "Type for hints..." }).nth(2).fill(empId);
-    //   await this.page.getByRole("button", { name: "Search" }).click();
-    //   // await expect(this.page.getByText(empFirstName, {exact: true})).toBeVisible();
-    //   // await expect(this.page.getByText(new RegExp(empFirstName))).toBeVisible();
-    //   // await expect(this.page.getByText(new RegExp(empFirstName, 'i'))).toBeVisible();
-    //   // await expect(this.page.getByText(new RegExp(empMidName, 'i'))).toBeVisible();
-    //   // await expect(this.page.getByText(new RegExp(empLastName, 'i'))).toBeVisible();
-    //   await expect(this.page.getByText(new RegExp(empId, "i"))).toBeVisible();
-    // });
-
-    console.log(
-      "Employee: " +
-        employee +
-        " with id: " +
-        empId +
-        " added successfully and exists in employee list",
-    );
   }
 }

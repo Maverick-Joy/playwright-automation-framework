@@ -1,5 +1,6 @@
-import { expect, Locator, Page, test } from "@playwright/test";
+import { Locator, Page, test } from "@playwright/test";
 import { EnvConfigs } from "@e2e/frameworkConfig/env";
+import { HomePage } from "@pages/homePage";
 
 export class LoginPage {
   constructor(private readonly page: Page) {}
@@ -12,8 +13,16 @@ export class LoginPage {
     return this.page.getByRole("textbox", { name: "Password" });
   }
 
-  private get button_login(): Locator {
+  public get button_login(): Locator {
     return this.page.getByRole("button", { name: "Login" });
+  }
+
+  public get heading_login(): Locator {
+    return this.page.getByRole("heading");
+  }
+
+  public get verifyLoginHeadingDashboard(): Locator {
+    return this.page.getByRole("heading", { name: "Dashboard" });
   }
 
   // async login(username: string, password: string) {
@@ -25,19 +34,20 @@ export class LoginPage {
     if (!username) throw new Error("APP_USERNAME is not set");
     if (!password) throw new Error("APP_PASSWORD is not set");
 
-    await test.step("Login started", async () => {
+    await test.step("Logging in to application...", async () => {
       await this.page.goto(url);
-      await expect(this.page).toHaveTitle(/OrangeHRM/i);
       await this.textbox_username.fill(username);
       await this.textbox_password.fill(password);
       await this.button_login.click();
     });
 
-    console.log("Application Logged in successfully!!!");
+    await test.step("Application Logged in successfully...!!!", async () => {});
+
+    return new HomePage(this.page);
   }
 
   async logout() {
-    await test.step("Logging out from the application", async () => {
+    await test.step("Logging out from the application...", async () => {
       await this.page
         .getByRole("banner")
         .getByRole("img", { name: "profile picture" })
@@ -45,6 +55,6 @@ export class LoginPage {
       await this.page.getByRole("menuitem", { name: "Logout" }).click();
     });
 
-    console.log("Successfully logged out from application!!!");
+    await test.step("Successfully logged out from application...!!!", async () => {});
   }
 }
