@@ -108,14 +108,14 @@ jobs:
               ;;
           esac
 
-      - name: Run Playwright UI tests on ${{ matrix.browser }} with NodeJS ${{ matrix.nodejs }}
+      - name: Run Playwright UI tests
         shell: bash
         run: |
           set +e
-          npm exec --no -- playwright test --project "$PLAYWRIGHT_PROJECT" --reporter=json
+          npm exec --no -- playwright test --project "$PLAYWRIGHT_PROJECT"
           status=$?
-
           set -e
+
           if [ "$status" -eq 0 ]; then
             exit 0
           fi
@@ -133,6 +133,7 @@ jobs:
         with:
           name: ui-results-${{ matrix.browser }}-nodejs-${{ matrix.nodejs }}
           path: test-results.json
+          if-no-files-found: error
           retention-days: 30
 
       - name: Upload UI HTML report
@@ -141,6 +142,7 @@ jobs:
         with:
           name: playwright-ui-report-${{ matrix.browser }}-nodejs-${{ matrix.nodejs }}
           path: playwright-report/
+          if-no-files-found: error
           retention-days: 30
 
   api-tests:
@@ -152,7 +154,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v7.0.1
 
-      - name: Set up NodeJS ${{ matrix.nodejs }}
+      - name: Set up NodeJS
         uses: actions/setup-node@v7.1.0
         with:
           node-version: ${{ github.event.inputs.nodejs-version }}
@@ -160,14 +162,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run Playwright API tests on ${{ matrix.nodejs }}
+      - name: Run Playwright API tests
         shell: bash
         run: |
           set +e
-          npm exec --no -- playwright test --project "api" --reporter=json
+          npm exec --no -- playwright test --project "api"
           status=$?
-
           set -e
+
           if [ "$status" -eq 0 ]; then
             exit 0
           fi
@@ -185,6 +187,7 @@ jobs:
         with:
           name: api-results-nodejs-${{ github.event.inputs.nodejs-version }}
           path: test-results.json
+          if-no-files-found: error
           retention-days: 30
 
       - name: Upload API HTML report
@@ -193,11 +196,26 @@ jobs:
         with:
           name: playwright-api-report-nodejs-${{ github.event.inputs.nodejs-version }}
           path: playwright-report/
+          if-no-files-found: error
           retention-days: 30
 
   consolidated-report:
-    name: Consolidated UI + API JSON Report
-    if: ${{ !cancelled() && (inputs.test-suite == 'both' || inputs.test-suite == 'ui' || inputs.test-suite == 'api') }}
+    name: Consolidated UI + API Report
+    if: >-
+      ${{
+        !cancelled() &&
+        (
+          (inputs.test-suite == 'ui' && needs.ui-tests.result == 'success') ||
+          (inputs.test-suite == 'api' && needs.api-tests.result == 'success') ||
+          (
+            inputs.test-suite == 'both' &&
+            (
+              needs.ui-tests.result == 'success' ||
+              needs.api-tests.result == 'success'
+            )
+          )
+        )
+      }}
     needs:
       - ui-tests
       - api-tests
@@ -210,7 +228,7 @@ jobs:
         with:
           pattern: ui-results-*
           path: consolidated/ui
-          merge-multiple: true
+          merge-multiple: false
 
       - name: Download API JSON results
         if: ${{ inputs.test-suite == 'api' || inputs.test-suite == 'both' }}
@@ -218,28 +236,95 @@ jobs:
         with:
           pattern: api-results-*
           path: consolidated/api
-          merge-multiple: true
+          merge-multiple: false
 
-      - name: Set up Node.js ${{ matrix.nodejs }}
+      - name: Set up Node.js
         uses: actions/setup-node@v7.1.0
         with:
-          node-version: ${{ matrix.nodejs }}
+          node-version: "26"
 
-      - name: Consolidate JSON results
+      - name: Consolidate JSON and generate HTML
         shell: bash
         run: |
           node <<'NODE'
           const fs = require("node:fs");
           const path = require("node:path");
 
+          function escapeHtml(value) {
+            return String(value ?? "")
+              .replaceAll("&", "&amp;")
+              .replaceAll("<", "&lt;")
+              .replaceAll(">", "&gt;")
+              .replaceAll('"', "&quot;")
+              .replaceAll("'", "&#039;");
+          }
+
           function readJsonFiles(directory) {
             if (!fs.existsSync(directory)) return [];
 
-            return fs.readdirSync(directory)
-              .filter((file) => file.endsWith(".json"))
-              .map((file) => JSON.parse(
-                fs.readFileSync(path.join(directory, file), "utf8")
-              ));
+            const reports = [];
+
+            function visit(currentDirectory) {
+              for (const entry of fs.readdirSync(currentDirectory, { withFileTypes: true })) {
+                const fullPath = path.join(currentDirectory, entry.name);
+
+                if (entry.isDirectory()) {
+                  visit(fullPath);
+                  continue;
+                }
+
+                if (entry.name.endsWith(".json")) {
+                  reports.push({
+                    file: fullPath,
+                    data: JSON.parse(fs.readFileSync(fullPath, "utf8"))
+                  });
+                }
+              }
+            }
+
+            visit(directory);
+            return reports;
+          }
+
+          function flattenReports(reports, suiteName) {
+            const cases = [];
+
+            for (const reportEntry of reports) {
+              function visit(suiteNode, parents = []) {
+                const suiteTitle = [...parents, suiteNode.title]
+                  .filter(Boolean)
+                  .join(" / ");
+
+                for (const spec of suiteNode.specs || []) {
+                  for (const test of spec.tests || []) {
+                    const result = test.results?.[0] || {};
+
+                    cases.push({
+                      suite: suiteName,
+                      sourceFile: path.basename(reportEntry.file),
+                      suiteTitle,
+                      title: spec.title || "Unnamed test",
+                      project: test.projectName || spec.projectName || suiteName,
+                      status: result.status || test.status || "skipped",
+                      duration: result.duration || 0
+                    });
+                  }
+                }
+
+                for (const child of suiteNode.suites || []) {
+                  visit(
+                    child,
+                    [...parents, suiteNode.title].filter(Boolean)
+                  );
+                }
+              }
+
+              for (const suite of reportEntry.data.suites || []) {
+                visit(suite);
+              }
+            }
+
+            return cases;
           }
 
           const uiReports = readJsonFiles("consolidated/ui");
@@ -252,18 +337,249 @@ jobs:
             JSON.stringify(
               {
                 generatedAt: new Date().toISOString(),
-                ui: uiReports,
-                api: apiReports,
+                ui: uiReports.map((entry) => entry.data),
+                api: apiReports.map((entry) => entry.data)
               },
               null,
               2
             )
           );
+
+          const cases = [
+            ...flattenReports(uiReports, "UI"),
+            ...flattenReports(apiReports, "API")
+          ];
+
+          const summary = {
+            total: cases.length,
+            passed: cases.filter((test) => test.status === "passed").length,
+            failed: cases.filter((test) => test.status === "failed").length,
+            skipped: cases.filter((test) =>
+              test.status === "skipped" ||
+              test.status === "pending"
+            ).length
+          };
+
+          const rows = cases.map((test) => `
+            <tr>
+              <td><span class="suite ${test.suite.toLowerCase()}">${escapeHtml(test.suite)}</span></td>
+              <td>${escapeHtml(test.suiteTitle)}</td>
+              <td>${escapeHtml(test.title)}</td>
+              <td>${escapeHtml(test.project)}</td>
+              <td><span class="status ${escapeHtml(test.status)}">${escapeHtml(test.status)}</span></td>
+              <td>${test.duration} ms</td>
+              <td>${escapeHtml(test.sourceFile)}</td>
+            </tr>
+          `).join("");
+
+          const html = `<!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Consolidated Test Execution Report</title>
+            <style>
+              :root {
+                --navy: #17233c;
+                --blue: #2563eb;
+                --green: #16875d;
+                --red: #b42318;
+                --amber: #b54708;
+                --gray: #667085;
+                --border: #e4e7ec;
+                --background: #f6f8fb;
+              }
+
+              * { box-sizing: border-box; }
+
+              body {
+                margin: 0;
+                background: var(--background);
+                color: #1d2939;
+                font-family: "Segoe UI", Arial, sans-serif;
+              }
+
+              header {
+                background: var(--navy);
+                color: white;
+                padding: 28px 40px;
+              }
+
+              header h1 {
+                margin: 0 0 6px;
+                font-size: 28px;
+              }
+
+              header p {
+                margin: 0;
+                color: #d0d5dd;
+              }
+
+              main {
+                max-width: 1500px;
+                margin: 28px auto;
+                padding: 0 24px 40px;
+              }
+
+              .cards {
+                display: grid;
+                grid-template-columns: repeat(4, minmax(160px, 1fr));
+                gap: 16px;
+                margin-bottom: 24px;
+              }
+
+              .card {
+                background: white;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+                padding: 18px;
+              }
+
+              .card strong {
+                display: block;
+                margin-top: 6px;
+                font-size: 30px;
+              }
+
+              .card span {
+                color: var(--gray);
+                font-size: 13px;
+                text-transform: uppercase;
+                letter-spacing: .04em;
+              }
+
+              .card.passed strong { color: var(--green); }
+              .card.failed strong { color: var(--red); }
+              .card.skipped strong { color: var(--amber); }
+
+              .table-card {
+                overflow-x: auto;
+                background: white;
+                border: 1px solid var(--border);
+                border-radius: 10px;
+              }
+
+              table {
+                width: 100%;
+                min-width: 1050px;
+                border-collapse: collapse;
+              }
+
+              th, td {
+                padding: 14px 12px;
+                border-bottom: 1px solid var(--border);
+                text-align: left;
+                vertical-align: top;
+              }
+
+              th {
+                background: #f9fafb;
+                color: #475467;
+                font-size: 13px;
+              }
+
+              td {
+                font-size: 14px;
+              }
+
+              .status, .suite {
+                display: inline-block;
+                border-radius: 999px;
+                padding: 5px 9px;
+                font-size: 12px;
+                font-weight: 700;
+                text-transform: uppercase;
+              }
+
+              .status.passed {
+                background: #dcfae6;
+                color: var(--green);
+              }
+
+              .status.failed {
+                background: #fee4e2;
+                color: var(--red);
+              }
+
+              .status.skipped,
+              .status.pending {
+                background: #fef0c7;
+                color: var(--amber);
+              }
+
+              .suite.ui {
+                background: #dbeafe;
+                color: #1d4ed8;
+              }
+
+              .suite.api {
+                background: #ede9fe;
+                color: #6d28d9;
+              }
+
+              @media (max-width: 900px) {
+                .cards {
+                  grid-template-columns: repeat(2, 1fr);
+                }
+              }
+            </style>
+          </head>
+          <body>
+            <header>
+              <h1>Consolidated Test Execution Report</h1>
+              <p>Generated: ${escapeHtml(new Date().toISOString())}</p>
+            </header>
+            <main>
+              <section class="cards">
+                <div class="card">
+                  <span>Total Tests</span>
+                  <strong>${summary.total}</strong>
+                </div>
+                <div class="card passed">
+                  <span>Passed</span>
+                  <strong>${summary.passed}</strong>
+                </div>
+                <div class="card failed">
+                  <span>Failed</span>
+                  <strong>${summary.failed}</strong>
+                </div>
+                <div class="card skipped">
+                  <span>Skipped</span>
+                  <strong>${summary.skipped}</strong>
+                </div>
+              </section>
+              <section class="table-card">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Suite</th>
+                      <th>Test Suite</th>
+                      <th>Test Case</th>
+                      <th>Project / Browser</th>
+                      <th>Status</th>
+                      <th>Duration</th>
+                      <th>Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${rows || '<tr><td colspan="7">No test results were found.</td></tr>'}
+                  </tbody>
+                </table>
+              </section>
+            </main>
+          </body>
+          </html>`;
+
+          fs.writeFileSync(
+            "consolidated/output/consolidated-results.html",
+            html
+          );
           NODE
 
-      - name: Upload consolidated report
+      - name: Upload consolidated JSON and HTML reports
         uses: actions/upload-artifact@v7.0.2
         with:
           name: consolidated-ui-api-results
           path: consolidated/output/
+          if-no-files-found: error
           retention-days: 30

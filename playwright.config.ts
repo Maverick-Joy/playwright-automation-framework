@@ -55,7 +55,10 @@ export default defineConfig({
   //   ['list'],
   //   ['json', {  outputFile: 'test-results.json' }]
   // ],
-  reporter: [["html", { open: process.env.CI ? "never" : "always" }]],
+  reporter: [
+    ["html", { outputFolder: "playwright-report", open: "never" }],
+    ["json", { outputFile: "test-results.json" }],
+  ],
 
   // Concise 'dot' for CI, default 'list' when running locally
   // reporter: process.env.CI ? 'dot' : 'list',
