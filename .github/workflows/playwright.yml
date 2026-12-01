@@ -25,6 +25,15 @@ on:
         description: "Name of the workflow run (optional)"
         required: false
         default: "typescript build with tests"
+      nodejs-version:
+        description: Please select the nodejs version as per requirement
+        required: true
+        type: choice
+        default: "24"
+        options:
+          - "20"
+          - "22"
+          - "24"
 
 jobs:
   ui-tests:
@@ -35,7 +44,13 @@ jobs:
       fail-fast: false
       matrix:
         nodejs: ["20", "22", "24"] #Change this to your project's required NodeJS version (e.g., '20', '22', '24')
-        browser: ["chromium", "msedge", "chrome"]
+        include:
+          - browser: chromium
+            project: chromium
+          - browser: msedge
+            project: Microsoft Edge
+          - browser: chrome
+            project: Google Chrome
 
     steps:
       - name: ⬇️ Checkout Repository
@@ -47,8 +62,8 @@ jobs:
         with:
           node-version: ${{ matrix.nodejs }}
 
-      - name: Rum 'npm install'
-        run: npm install
+      #      - name: Rum 'npm install'
+      #        run: npm install
 
       - name: 📦 Install dependencies
         run: npm ci
@@ -56,8 +71,8 @@ jobs:
       - name: Install Playwright Browsers - ${{ matrix.browser }}
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
-      - name: Run Playwright UI tests on ${{ matrix.browser }}
-        run: npx playwright test --project "${{ matrix.browser }}"
+      - name: Run Playwright UI tests on ${{ matrix.project }}
+        run: npx playwright test --project "${{ matrix.project }}"
 
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
@@ -75,13 +90,13 @@ jobs:
         # Action to check out your repository code
         uses: actions/checkout@v7.0.1
 
-      - name: ☕ Set up NodeJS ${{ matrix.nodejs }}
+      - name: ☕ Set up NodeJS ${{ github.event.inputs.nodejs-version }}
         uses: actions/setup-node@v7.1.0
         with:
-          node-version: ${{ matrix.nodejs }}
+          node-version: ${{ github.event.inputs.nodejs-version }}
 
-      - name: Rum 'npm install'
-        run: npm install
+      #      - name: Rum 'npm install'
+      #        run: npm install
 
       - name: 📦 Install dependencies
         run: npm ci
@@ -92,6 +107,6 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-api-report
+          name: playwright-api-report-nodejs-${{ github.event.inputs.nodejs-version }}
           path: playwright-report/
           retention-days: 30
