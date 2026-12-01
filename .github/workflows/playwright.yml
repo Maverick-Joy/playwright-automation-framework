@@ -80,11 +80,11 @@ jobs:
         with:
           node-version: ${{ matrix.nodejs }}
 
-      - name: 📦 Install dependencies
-        run: npm ci
-
       - name: Rum 'npm install'
         run: npm install
+
+      - name: 📦 Install dependencies
+        run: npm ci
 
       - name: Run Playwright API tests
         run: npx playwright test --project "api"
