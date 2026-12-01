@@ -94,11 +94,13 @@ export default defineConfig({
     {
       name: "firefox",
       use: { ...devices["Desktop Firefox"] },
+      testDir: "./e2e/tests/ui",
     },
 
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
+      testDir: "./e2e/tests/ui",
       // testMatch: "**/safari.spec.ts",
     },
 
