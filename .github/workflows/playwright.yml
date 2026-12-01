@@ -1,4 +1,4 @@
-name: Playwright Tests
+name: Playwright Tests (UI + API)
 
 on:
   # Triggers the workflow on push or pull request events to the main branch
@@ -26,25 +26,53 @@ on:
         required: false
         default: "typescript build with tests"
       nodejs-version:
-        description: Please select the nodejs version as per requirement
+        description: Select the nodejs version for API Tests
         required: true
         type: choice
-        default: "24"
+        default: "26"
         options:
           - "22"
           - "24"
           - "26"
+      ui-nodejs-version:
+        description: Select the nodejs version for UI Tests
+        required: true
+        type: choice
+        default: "all"
+        options:
+          - "all"
+          - "22"
+          - "24"
+          - "26"
+      browser-name:
+        description: Please select the browser where you want to run the tests
+        required: true
+        type: choice
+        default: "all"
+        options:
+          - "all"
+          - "chromium"
+          - "firefox"
+          - "webkit"
+          - "msedge"
+          - "chrome"
 
 jobs:
   ui-tests:
     timeout-minutes: 15
     runs-on: ${{ github.event.inputs.runner-label || 'ubuntu-26.04' }}
 
+    #    strategy:
+    #      fail-fast: false
+    #      matrix:
+    #        nodejs: ["24", "26"]
+    #        browser: ["chromium", "firefox", "webkit", "msedge", "chrome"]
+
     strategy:
       fail-fast: false
       matrix:
-        nodejs: ["24", "26"]
-        browser: ["chromium", "firefox", "webkit", "msedge", "chrome"]
+        nodejs: ${{ github.event.inputs.ui-nodejs-version == 'all' && fromJSON('["24","26"]') || fromJSON(format('["{0}"]', github.event.inputs.ui-nodejs-version)) }}
+        browser: ${{ github.event.inputs.browser-name == 'all' && fromJSON('["chromium","firefox","webkit","msedge","chrome"]') || fromJSON(format('["{0}"]', github.event.inputs.browser-name)) }}
 
     steps:
       - name: ⬇️ Checkout Repository
