@@ -91,7 +91,8 @@ jobs:
         run: npm ci
 
       - name: Install Playwright Browsers - ${{ matrix.browser }}
-        run: npx playwright install --with-deps ${{ matrix.browser }}
+        run: npm exec --no -- playwright install --with-deps ${{ matrix.browser }}
+      #        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Select Playwright project
         shell: bash
@@ -112,13 +113,17 @@ jobs:
             chrome)
               echo "PLAYWRIGHT_PROJECT=Google Chrome" >> "$GITHUB_ENV"
               ;;
+            *)
+              echo "Unsupported browser: ${{ matrix.browser }}"
+              exit 1
+              ;;
           esac
 
       - name: Run Playwright UI tests on ${{ matrix.browser }}
         shell: bash
         run: |
           set +e
-          npx playwright test --project "$PLAYWRIGHT_PROJECT"
+          npm exec --no -- playwright test --project "$PLAYWRIGHT_PROJECT"
           status=$?
           set -e
           if [ "$status" -eq 0 ]; then
@@ -161,7 +166,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          npx playwright test --project "api"
+          npm exec --no -- playwright test --project "api"
           status=$?
           set -e
           if [ "$status" -eq 0 ]; then
