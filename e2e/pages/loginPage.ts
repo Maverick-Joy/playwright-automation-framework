@@ -25,17 +25,20 @@ export class LoginPage {
     return this.page.getByRole("heading", { name: "Dashboard" });
   }
 
+  async visit() {
+    const url = EnvConfigs.BASE_URL;
+    if (!url) throw new Error("APP_URL is not set");
+    await this.page.goto(url);
+  }
+
   // async login(username: string, password: string) {
   async login() {
-    const url = EnvConfigs.BASE_URL;
     const username = EnvConfigs.USERNAME;
     const password = EnvConfigs.PASSWORD;
-    if (!url) throw new Error("APP_URL is not set");
     if (!username) throw new Error("APP_USERNAME is not set");
     if (!password) throw new Error("APP_PASSWORD is not set");
 
     await test.step("Logging in to application...", async () => {
-      await this.page.goto(url);
       await this.textbox_username.fill(username);
       await this.textbox_password.fill(password);
       await this.button_login.click();

@@ -1,8 +1,7 @@
-import { expect, test } from "@playwright/test";
-import { LoginPage } from "@pages/loginPage";
+import { expect, test } from "@e2e/fixtures/customFixtures";
 
-test("login and logout test", async ({ page }) => {
-  const loginPage = new LoginPage(page);
+test("login and logout test", async ({ page, loginPage }) => {
+  await loginPage.visit();
   await loginPage.login();
   await expect(loginPage.verifyLoginHeadingDashboard).toBeVisible();
   await expect(loginPage.verifyLoginHeadingDashboard).toContainText(

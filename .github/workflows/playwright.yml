@@ -3,9 +3,9 @@ name: Playwright Tests (UI + API)
 on:
   # Triggers the workflow on push or pull request events to the main branch
   #  push:
-  #    branches: [ "main" ]
+  #    branches: [ "develop" ]
   #  pull_request:
-  #    branches: [ "main" ]
+  #    branches: [ "develop" ]
 
   # ❌ Removed 'push' and 'pull_request' triggers
   # ✅ Keep only this trigger for manual execution

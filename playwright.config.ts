@@ -85,6 +85,7 @@ export default defineConfig({
     {
       name: "api",
       testDir: "./e2e/tests/api",
+      // testMatch: "**/api/*.spec.ts",
     },
 
     {
@@ -95,6 +96,7 @@ export default defineConfig({
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
+      testMatch: "**/safari.spec.ts",
     },
 
     /* Test against mobile viewports. */
