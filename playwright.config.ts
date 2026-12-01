@@ -96,7 +96,7 @@ export default defineConfig({
     {
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
-      testMatch: "**/safari.spec.ts",
+      // testMatch: "**/safari.spec.ts",
     },
 
     /* Test against mobile viewports. */
