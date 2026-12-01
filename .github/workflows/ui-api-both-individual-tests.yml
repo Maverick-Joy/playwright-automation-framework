@@ -41,7 +41,7 @@ on:
         description: "Select the Node.js version for UI tests"
         required: true
         type: choice
-        default: "all"
+        default: "26"
         options:
           - "all"
           - "22"
