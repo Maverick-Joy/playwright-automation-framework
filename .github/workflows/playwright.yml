@@ -72,7 +72,20 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Run Playwright UI tests on ${{ matrix.project }}
-        run: npx playwright test --project "${{ matrix.project }}"
+        shell: bash
+        run: |
+          set +e
+          npx playwright test --project "${{ matrix.project }}"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$status" -eq 1 ] && [ -z "$(find e2e/tests/ui -type f \( -name '*.spec.ts' -o -name '*.test.ts' \) -print -quit)" ]; then
+            echo "No UI tests found; skipping ${{ matrix.project }}."
+            exit 0
+          fi
+          exit "$status"
 
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
@@ -102,7 +115,20 @@ jobs:
         run: npm ci
 
       - name: Run Playwright API tests
-        run: npx playwright test --project "api"
+        shell: bash
+        run: |
+          set +e
+          npx playwright test --project "api"
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            exit 0
+          fi
+          if [ "$status" -eq 1 ] && [ -z "$(find e2e/tests/api -type f \( -name '*.spec.ts' -o -name '*.test.ts' \) -print -quit)" ]; then
+            echo "No API tests found; skipping."
+            exit 0
+          fi
+          exit "$status"
 
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}

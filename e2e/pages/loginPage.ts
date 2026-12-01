@@ -38,10 +38,7 @@ export class LoginPage {
 
   async logout() {
     await test.step("Logging out from the application", async () => {
-      await this.page
-        .getByRole("banner")
-        .getByRole("img", { name: "profile picture" })
-        .click();
+      await this.page.getByRole("banner").getByRole("img", { name: "profile picture" }).click();
       await this.page.getByRole("menuitem", { name: "Logout" }).click();
     });
 
