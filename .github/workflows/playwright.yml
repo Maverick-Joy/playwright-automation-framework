@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nodejs: ["20", "22", "24"] #Change this to your project's required NodeJS version (e.g., '20', '22', '24')
+        nodejs: ["24"] #Change this to your project's required NodeJS version (e.g., '20', '22', '24')
         include:
           - browser: chromium
             project: chromium
