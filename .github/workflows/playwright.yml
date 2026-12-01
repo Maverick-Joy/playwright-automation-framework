@@ -59,9 +59,10 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-ui-report-${{ matrix.browser }}-nodejs-${{ matrix.nodejs }
+          name: playwright-ui-report-${{ matrix.browser }}-nodejs-${{ matrix.nodejs }}
           path: playwright-report/
           retention-days: 30
+
   api-tests:
     timeout-minutes: 5
     runs-on: ${{ github.event.inputs.runner-label || 'ubuntu-26.04' }}
