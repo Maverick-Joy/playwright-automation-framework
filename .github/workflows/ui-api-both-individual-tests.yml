@@ -1,10 +1,14 @@
 name: Playwright Tests individually (UI/API/UI+API)
 
 on:
+  schedule:
+    # 06:00 IST = 00:30 UTC
+    - cron: "30 0 * * *"
+
   workflow_dispatch:
     inputs:
       test-suite:
-        description: "Select tests to execute"
+        description: "Select tests (api or ui or both) to execute"
         required: true
         type: choice
         default: "both"
@@ -23,22 +27,13 @@ on:
           - "ubuntu-latest"
 
       nodejs-version:
-        description: "Select Node.js for API tests"
+        description: "Select Node.js version"
         required: true
         type: choice
-        default: "26"
-        options:
-          - "22"
-          - "24"
-          - "26"
-
-      ui-nodejs-version:
-        description: "Select Node.js for UI tests"
-        required: true
-        type: choice
-        default: "26"
+        default: "all"
         options:
           - "all"
+          - "20"
           - "22"
           - "24"
           - "26"
@@ -58,19 +53,26 @@ on:
 
 jobs:
   ui-tests:
-    if: ${{ inputs.test-suite == 'ui' || inputs.test-suite == 'both' }}
+    if: >-
+      ${{
+        github.event_name == 'schedule' ||
+        inputs.test-suite == 'ui' ||
+        inputs.test-suite == 'both'
+      }}
     timeout-minutes: 15
-    runs-on: ${{ github.event.inputs.runner-label || 'ubuntu-26.04' }}
+    runs-on: ${{ inputs.runner-label || 'ubuntu-26.04' }}
 
     strategy:
       fail-fast: false
       matrix:
-        nodejs: ${{ github.event.inputs.ui-nodejs-version == 'all' && fromJSON('["22","24","26"]') || fromJSON(format('["{0}"]', github.event.inputs.ui-nodejs-version)) }}
-        browser: ${{ github.event.inputs.browser-name == 'all' && fromJSON('["chromium","firefox","webkit","msedge","chrome"]') || fromJSON(format('["{0}"]', github.event.inputs.browser-name)) }}
+        nodejs: ${{ github.event_name == 'schedule' && fromJSON('["26"]') || inputs.nodejs-version == 'all' && fromJSON('["20","22","24","26"]') || fromJSON(format('["{0}"]', inputs.nodejs-version)) }}
+        browser: ${{ github.event_name == 'schedule' && fromJSON('["chromium","firefox","webkit","msedge","chrome"]') || inputs.browser-name == 'all' && fromJSON('["chromium","firefox","webkit","msedge","chrome"]') || fromJSON(format('["{0}"]', inputs.browser-name)) }}
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'develop' || github.ref }}
 
       - name: Set up NodeJS ${{ matrix.nodejs }}
         uses: actions/setup-node@v7.1.0
@@ -80,7 +82,7 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Install Playwright Browser
+      - name: Install Playwright Browser - ${{ matrix.browser }}
         run: npm exec --no -- playwright install --with-deps ${{ matrix.browser }}
 
       - name: Select Playwright project
@@ -108,7 +110,7 @@ jobs:
               ;;
           esac
 
-      - name: Run Playwright UI tests
+      - name: Run Playwright UI tests on ${{ matrix.browser }} with NodeJS ${{ matrix.nodejs }}
         shell: bash
         run: |
           set +e
@@ -146,23 +148,35 @@ jobs:
           retention-days: 30
 
   api-tests:
-    if: ${{ inputs.test-suite == 'api' || inputs.test-suite == 'both' }}
+    if: >-
+      ${{
+        github.event_name == 'schedule' ||
+        inputs.test-suite == 'api' ||
+        inputs.test-suite == 'both'
+      }}
     timeout-minutes: 5
-    runs-on: ${{ github.event.inputs.runner-label || 'ubuntu-26.04' }}
+    runs-on: ${{ inputs.runner-label || 'ubuntu-26.04' }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        nodejs: ${{ github.event_name == 'schedule' && fromJSON('["26"]') || inputs.nodejs-version == 'all' && fromJSON('["20","22","24","26"]') || fromJSON(format('["{0}"]', inputs.nodejs-version)) }}
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'develop' || github.ref }}
 
-      - name: Set up NodeJS
+      - name: Set up NodeJS ${{ matrix.nodejs }}
         uses: actions/setup-node@v7.1.0
         with:
-          node-version: ${{ github.event.inputs.nodejs-version }}
+          node-version: ${{ matrix.nodejs }}
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Run Playwright API tests
+      - name: Run Playwright API tests on NodeJS ${{ matrix.nodejs }}
         shell: bash
         run: |
           set +e
@@ -185,7 +199,7 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: api-results-nodejs-${{ github.event.inputs.nodejs-version }}
+          name: api-results-nodejs-${{ matrix.nodejs }}
           path: test-results.json
           if-no-files-found: error
           retention-days: 30
@@ -194,7 +208,7 @@ jobs:
         uses: actions/upload-artifact@v7.0.2
         if: ${{ !cancelled() }}
         with:
-          name: playwright-api-report-nodejs-${{ github.event.inputs.nodejs-version }}
+          name: playwright-api-report-nodejs-${{ matrix.nodejs }}
           path: playwright-report/
           if-no-files-found: error
           retention-days: 30
@@ -205,8 +219,15 @@ jobs:
       ${{
         !cancelled() &&
         (
-          (inputs.test-suite == 'ui' && needs.ui-tests.result == 'success') ||
-          (inputs.test-suite == 'api' && needs.api-tests.result == 'success') ||
+          github.event_name == 'schedule' ||
+          (
+            inputs.test-suite == 'ui' &&
+            needs.ui-tests.result == 'success'
+          ) ||
+          (
+            inputs.test-suite == 'api' &&
+            needs.api-tests.result == 'success'
+          ) ||
           (
             inputs.test-suite == 'both' &&
             (
@@ -219,11 +240,11 @@ jobs:
     needs:
       - ui-tests
       - api-tests
-    runs-on: ${{ github.event.inputs.runner-label || 'ubuntu-26.04' }}
+    runs-on: ${{ inputs.runner-label || 'ubuntu-26.04' }}
 
     steps:
       - name: Download UI JSON results
-        if: ${{ inputs.test-suite == 'ui' || inputs.test-suite == 'both' }}
+        if: ${{ github.event_name == 'schedule' || inputs.test-suite == 'ui' || inputs.test-suite == 'both' }}
         uses: actions/download-artifact@v7.0.0
         with:
           pattern: ui-results-*
@@ -231,7 +252,7 @@ jobs:
           merge-multiple: false
 
       - name: Download API JSON results
-        if: ${{ inputs.test-suite == 'api' || inputs.test-suite == 'both' }}
+        if: ${{ github.event_name == 'schedule' || inputs.test-suite == 'api' || inputs.test-suite == 'both' }}
         uses: actions/download-artifact@v7.0.0
         with:
           pattern: api-results-*

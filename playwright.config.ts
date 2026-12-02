@@ -56,7 +56,13 @@ export default defineConfig({
   //   ['json', {  outputFile: 'test-results.json' }]
   // ],
   reporter: [
-    ["html", { outputFolder: "playwright-report", open: "never" }],
+    [
+      "html",
+      {
+        outputFolder: "playwright-report",
+        open: process.env.CI ? "never" : "always",
+      },
+    ],
     ["json", { outputFile: "test-results.json" }],
   ],
 
