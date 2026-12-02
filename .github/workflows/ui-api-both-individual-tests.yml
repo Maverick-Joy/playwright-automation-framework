@@ -33,8 +33,6 @@ on:
         default: "all"
         options:
           - "all"
-          - "20"
-          - "22"
           - "24"
           - "26"
 
@@ -65,7 +63,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nodejs: ${{ github.event_name == 'schedule' && fromJSON('["26"]') || inputs.nodejs-version == 'all' && fromJSON('["20","22","24","26"]') || fromJSON(format('["{0}"]', inputs.nodejs-version)) }}
+        nodejs: ${{ github.event_name == 'schedule' && fromJSON('["26"]') || inputs.nodejs-version == 'all' && fromJSON('["24","26"]') || fromJSON(format('["{0}"]', inputs.nodejs-version)) }}
         browser: ${{ github.event_name == 'schedule' && fromJSON('["chromium","firefox","webkit","msedge","chrome"]') || inputs.browser-name == 'all' && fromJSON('["chromium","firefox","webkit","msedge","chrome"]') || fromJSON(format('["{0}"]', inputs.browser-name)) }}
 
     steps:
@@ -160,7 +158,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        nodejs: ${{ github.event_name == 'schedule' && fromJSON('["26"]') || inputs.nodejs-version == 'all' && fromJSON('["20","22","24","26"]') || fromJSON(format('["{0}"]', inputs.nodejs-version)) }}
+        nodejs: ${{ github.event_name == 'schedule' && fromJSON('["26"]') || inputs.nodejs-version == 'all' && fromJSON('["24","26"]') || fromJSON(format('["{0}"]', inputs.nodejs-version)) }}
 
     steps:
       - name: Checkout Repository
