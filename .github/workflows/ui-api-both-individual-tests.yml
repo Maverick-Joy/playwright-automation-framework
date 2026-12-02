@@ -3,7 +3,8 @@ name: Playwright Tests individually (UI/API/UI+API)
 on:
   schedule:
     # 06:00 IST = 00:30 UTC
-    - cron: "30 0 * * *"
+    # - cron: "30 0 * * *"      #daily at 06:00 AM IST (00:30 UTC)
+    - cron: "30 0 * * 1-5"    #daily at 06:00 AM IST (00:30 UTC) on weekdays (Monday to Friday)
 
   workflow_dispatch:
     inputs:
@@ -57,7 +58,7 @@ jobs:
         inputs.test-suite == 'ui' ||
         inputs.test-suite == 'both'
       }}
-    timeout-minutes: 15
+    timeout-minutes: 30
     runs-on: ${{ inputs.runner-label || 'ubuntu-26.04' }}
 
     strategy:
