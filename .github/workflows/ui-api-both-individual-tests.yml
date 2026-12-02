@@ -4,7 +4,7 @@ on:
   schedule:
     # 06:00 IST = 00:30 UTC
     # - cron: "30 0 * * *"      #daily at 06:00 AM IST (00:30 UTC)
-    - cron: "30 0 * * 1-5"    #daily at 06:00 AM IST (00:30 UTC) on weekdays (Monday to Friday)
+    - cron: "30 0 * * 1-5" #daily at 06:00 AM IST (00:30 UTC) on weekdays (Monday to Friday)
 
   workflow_dispatch:
     inputs:
